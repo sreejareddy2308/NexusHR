@@ -80,6 +80,10 @@ export default function DashboardLayout({
         ? [
             { label: 'Dashboard', path: '/hr' },
             { label: 'Employees', path: '/hr/employees' },
+            {
+              label: 'Employee Onboarding',
+              path: '/hr/onboarding',
+            },
             { label: 'Attendance', path: '/hr/attendance' },
             { label: 'Leave Management', path: '/hr/leaves' },
             { label: 'Payroll', path: '/hr/payroll' },

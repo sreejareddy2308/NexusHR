@@ -16,6 +16,7 @@ import ResetPassword from './ResetPassword'
 import ActivateAccount from './ActivateAccount'
 import ProtectedRoute from './components/ProtectedRoute'
 import DashboardLayout from './components/DashboardLayout'
+import Onboarding from './Onboarding'
 
 import AdminDashboard from './dashboards/AdminDashboard'
 import HRDashboard from './dashboards/HRDashboard'
@@ -415,6 +416,17 @@ export default function App() {
         <Route
            path="/activate-account"
            element={<ActivateAccount />}
+         />
+
+         <Route
+           path="/hr/onboarding"
+           element={
+             <ProtectedRoute allowedRoles={['HR_MANAGER', 'ADMIN']}>
+               <DashboardLayout title="Employee Onboarding">
+                 <Onboarding />
+               </DashboardLayout>
+             </ProtectedRoute>
+           }
          />
 
         {/* Unauthorized */}

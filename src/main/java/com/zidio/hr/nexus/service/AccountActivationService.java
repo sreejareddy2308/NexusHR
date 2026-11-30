@@ -10,8 +10,6 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -27,7 +25,7 @@ public class AccountActivationService {
     private final AccountActivationTokenRepository tokenRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-    private final JavaMailSender mailSender;
+    private final EmailService emailService;
 
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -80,22 +78,19 @@ public class AccountActivationService {
         String activationLink =
                 frontendUrl + "/activate-account?token=" + token;
 
-        SimpleMailMessage message = new SimpleMailMessage();
+        String subject =
+                "NexusHR - Activate Your Employee Account";
 
-        message.setTo(email);
-        message.setSubject("NexusHR - Activate Your Employee Account");
-
-        message.setText(
+        String content =
                 "Welcome to NexusHR!\n\n" +
                         "Your employee account has been created.\n\n" +
                         "Click the link below to activate your account " +
                         "and create your password:\n\n" +
                         activationLink + "\n\n" +
                         "This activation link expires in 24 hours.\n\n" +
-                        "If you did not expect this email, please contact HR."
-        );
+                        "If you did not expect this email, please contact HR.";
 
-        mailSender.send(message);
+        emailService.sendEmail(email, subject, content);
     }
 
     @Transactional
@@ -173,3 +168,4 @@ public class AccountActivationService {
         createActivationToken(user);
     }
 }
+

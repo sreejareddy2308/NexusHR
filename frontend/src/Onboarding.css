@@ -1,0 +1,365 @@
+.onboarding-page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  width: 100%;
+  color: #1e293b;
+}
+
+.onboarding-heading,
+.onboarding-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+
+.onboarding-eyebrow {
+  color: #6366f1;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.onboarding-heading h2 {
+  margin: 6px 0;
+  font-size: 25px;
+}
+
+.onboarding-heading p,
+.onboarding-section-heading p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.onboarding-refresh,
+.onboarding-view-button,
+.onboarding-close {
+  padding: 9px 15px;
+  border: 1px solid #dbe2ea;
+  border-radius: 7px;
+  background: white;
+  color: #334155;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.onboarding-create-card,
+.onboarding-records-card,
+.onboarding-details-card {
+  padding: 22px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.035);
+}
+
+.onboarding-create-card h3,
+.onboarding-section-heading h3 {
+  margin: 0 0 7px;
+  font-size: 17px;
+}
+
+.onboarding-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.onboarding-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.onboarding-field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.onboarding-field input {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+
+.onboarding-form button,
+.onboarding-task-action button,
+.onboarding-complete-button {
+  min-height: 40px;
+  padding: 9px 16px;
+  border: none;
+  border-radius: 7px;
+  background: #4f46e5;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.onboarding-form button:disabled,
+.onboarding-task-action button:disabled,
+.onboarding-complete-button:disabled,
+.onboarding-refresh:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.onboarding-count {
+  padding: 7px 11px;
+  border-radius: 20px;
+  background: #eef2ff;
+  color: #4338ca;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.onboarding-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 20px;
+}
+
+.onboarding-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.onboarding-table th {
+  padding: 13px 12px;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.onboarding-table td {
+  padding: 15px 12px;
+  border-bottom: 1px solid #edf0f4;
+  font-size: 13px;
+}
+
+.onboarding-table td strong,
+.onboarding-table td small {
+  display: block;
+}
+
+.onboarding-table td small {
+  margin-top: 5px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.onboarding-status {
+  display: inline-block;
+  padding: 6px 9px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.onboarding-status.pending {
+  background: #fff7ed;
+  color: #c2410c;
+}
+
+.onboarding-status.completed {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.onboarding-status.in_progress {
+  background: #e0e7ff;
+  color: #4338ca;
+}
+
+.onboarding-progress-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 100px;
+}
+
+.onboarding-progress-track,
+.onboarding-detail-progress {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #e2e8f0;
+}
+
+.onboarding-progress-track {
+  flex: 1;
+}
+
+.onboarding-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: #16a34a;
+  transition: width 0.3s ease;
+}
+
+.onboarding-view-button {
+  color: #4338ca;
+  border-color: #c7d2fe;
+}
+
+.onboarding-message {
+  padding: 25px 0;
+  text-align: center;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.onboarding-alert {
+  padding: 12px 15px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.onboarding-alert.error {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.onboarding-alert.success {
+  background: #f0fdf4;
+  color: #15803d;
+}
+
+.onboarding-detail-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 15px;
+  margin: 22px 0;
+}
+
+.onboarding-detail-summary div {
+  padding: 14px;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.onboarding-detail-summary span,
+.onboarding-detail-summary strong {
+  display: block;
+}
+
+.onboarding-detail-summary span {
+  margin-bottom: 8px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.onboarding-detail-summary strong {
+  font-size: 14px;
+}
+
+.onboarding-detail-progress {
+  height: 10px;
+  margin-bottom: 25px;
+}
+
+.onboarding-details-card h4 {
+  margin-bottom: 12px;
+}
+
+.onboarding-task {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid #edf0f4;
+}
+
+.onboarding-task > div:first-child strong,
+.onboarding-task small {
+  display: block;
+}
+
+.onboarding-task strong {
+  font-size: 13px;
+}
+
+.onboarding-task small {
+  margin-top: 5px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.onboarding-task-action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.onboarding-task-action button {
+  min-height: 34px;
+  padding: 7px 11px;
+  font-size: 11px;
+}
+
+.onboarding-complete-button {
+  margin-top: 22px;
+  background: #15803d;
+}
+
+.onboarding-completed-date {
+  color: #15803d;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .onboarding-form {
+    grid-template-columns: 1fr;
+  }
+
+  .onboarding-detail-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .onboarding-create-card,
+  .onboarding-records-card,
+  .onboarding-details-card {
+    padding: 15px;
+  }
+}
+
+@media (max-width: 480px) {
+  .onboarding-heading,
+  .onboarding-section-heading {
+    align-items: flex-start;
+  }
+
+  .onboarding-heading h2 {
+    font-size: 21px;
+  }
+
+  .onboarding-detail-summary {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .onboarding-task {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .onboarding-task-action {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+

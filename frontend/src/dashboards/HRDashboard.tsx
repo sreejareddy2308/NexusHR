@@ -42,6 +42,13 @@ const modules = [
     color: 'purple',
   },
   {
+    title: 'Employee Onboarding',
+    description: 'Create onboarding plans and track new employee progress.',
+    icon: '👋',
+    path: '/hr/onboarding',
+    color: 'cyan',
+  },
+  {
     title: 'Attendance',
     description: 'Monitor employee attendance and working hours.',
     icon: '⏰',
@@ -180,5 +187,4 @@ export default function HRDashboard() {
     </DashboardLayout>
   )
 }
-
 

@@ -1,20 +1,20 @@
 package com.zidio.hr.nexus;
 
 import com.zidio.hr.nexus.service.EmailService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/test")
+@RequiredArgsConstructor
 public class EmailTestController {
 
     private final EmailService emailService;
 
-    public EmailTestController(EmailService emailService) {
-        this.emailService = emailService;
-    }
-
     @PostMapping("/email")
+    @PreAuthorize("hasAnyRole('ADMIN', 'HR_MANAGER')")
     public ResponseEntity<String> testEmail(
             @RequestParam String to) {
 
@@ -23,7 +23,6 @@ public class EmailTestController {
                 "NexusHR Email Test",
                 "Hello!\n\n" +
                         "This is a test email from NexusHR.\n\n" +
-                        "Gmail SMTP is working successfully.\n\n" +
                         "Regards,\nNexusHR Team"
         );
 

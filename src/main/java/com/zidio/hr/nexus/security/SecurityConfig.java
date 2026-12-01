@@ -1,5 +1,4 @@
-
-package com.zidio.hr.nexus.config;
+package com.zidio.hr.nexus.security;
 
 import com.zidio.hr.nexus.security.JwtAuthenticationFilter;
 import lombok.RequiredArgsConstructor;

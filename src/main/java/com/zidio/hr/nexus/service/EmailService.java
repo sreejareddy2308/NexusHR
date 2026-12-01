@@ -32,45 +32,48 @@ public class EmailService {
     @Value("${resend.api-key:}")
     private String resendApiKey;
 
-    @Value("${resend.from:}")
+    // Supports both RESEND_FROM and RESEND_FROM_EMAIL
+    @Value("${resend.from:${resend.from-email:}}")
     private String resendFrom;
 
     public void sendEmail(
             String recipient,
             String subject,
-            String content
-    ) {
+            String content) {
 
         if (recipient == null || recipient.isBlank()) {
             throw new IllegalArgumentException(
-                    "Recipient email is required"
-            );
+                    "Recipient email is required");
         }
 
         if (subject == null || subject.isBlank()) {
             throw new IllegalArgumentException(
-                    "Email subject is required"
-            );
+                    "Email subject is required");
         }
 
         if (content == null || content.isBlank()) {
             throw new IllegalArgumentException(
-                    "Email content is required"
-            );
+                    "Email content is required");
         }
 
+        String normalizedRecipient = recipient.trim();
+
         if ("resend".equalsIgnoreCase(mailProvider)) {
-            sendUsingResend(recipient.trim(), subject, content);
+            sendUsingResend(
+                    normalizedRecipient, subject, content);
+        } else if ("smtp".equalsIgnoreCase(mailProvider)) {
+            sendUsingSmtp(
+                    normalizedRecipient, subject, content);
         } else {
-            sendUsingSmtp(recipient.trim(), subject, content);
+            throw new IllegalStateException(
+                    "Unsupported email provider: " + mailProvider);
         }
     }
 
     private void sendUsingSmtp(
             String recipient,
             String subject,
-            String content
-    ) {
+            String content) {
 
         SimpleMailMessage message = new SimpleMailMessage();
 
@@ -82,58 +85,56 @@ public class EmailService {
         message.setSubject(subject);
         message.setText(content);
 
-        log.info("Sending email using SMTP to {}", recipient);
+        log.info("Sending email using SMTP");
 
         mailSender.send(message);
 
-        log.info("SMTP email accepted for {}", recipient);
+        log.info("SMTP accepted email request");
     }
 
     private void sendUsingResend(
             String recipient,
             String subject,
-            String content
-    ) {
+            String content) {
 
         if (resendApiKey == null || resendApiKey.isBlank()) {
             throw new IllegalStateException(
-                    "RESEND_API_KEY is not configured"
-            );
+                    "RESEND_API_KEY is not configured");
         }
 
         if (resendFrom == null || resendFrom.isBlank()) {
             throw new IllegalStateException(
-                    "RESEND_FROM_EMAIL is not configured"
-            );
+                    "RESEND_FROM_EMAIL or RESEND_FROM is not configured");
         }
 
         try {
 
-            restClient.post()
+            Map<String, Object> requestBody = Map.of(
+                    "from", resendFrom,
+                    "to", List.of(recipient),
+                    "subject", subject,
+                    "text", content
+            );
+
+            Map<?, ?> response = restClient.post()
                     .uri("https://api.resend.com/emails")
                     .contentType(MediaType.APPLICATION_JSON)
                     .header(
                             "Authorization",
-                            "Bearer " + resendApiKey
-                    )
-                    .body(Map.of(
-                            "from", resendFrom,
-                            "to", List.of(recipient),
-                            "subject", subject,
-                            "text", content
-                    ))
+                            "Bearer " + resendApiKey)
+                    .body(requestBody)
                     .retrieve()
-                    .toBodilessEntity();
+                    .body(Map.class);
 
             log.info(
-                    "Resend API accepted email for {}",
-                    recipient
+                    "Resend accepted email request. Response ID: {}",
+                    response != null ? response.get("id") : "unknown"
             );
 
         } catch (RestClientResponseException ex) {
 
             log.error(
-                    "Resend API rejected email. HTTP status: {}, response: {}",
+                    "Resend rejected email. HTTP status: {}, response: {}",
                     ex.getStatusCode(),
                     ex.getResponseBodyAsString()
             );

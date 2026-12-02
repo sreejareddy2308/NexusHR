@@ -6,16 +6,12 @@ import com.zidio.hr.nexus.repository.DocumentRepository;
 
 import lombok.RequiredArgsConstructor;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -25,9 +21,7 @@ import java.util.UUID;
 public class DocumentService {
 
     private final DocumentRepository documentRepository;
-
-    @Value("${app.document.upload-dir:uploads/documents}")
-    private String uploadDirectory;
+    private final SupabaseStorageService supabaseStorageService;
 
     private static final long MAX_FILE_SIZE = 5 * 1024 * 1024;
 
@@ -39,7 +33,7 @@ public class DocumentService {
             "image/png"
     );
 
-    // Upload document
+    // Upload document to Supabase Storage
     @Transactional
     public Document uploadDocument(Long employeeId, MultipartFile file) {
 
@@ -79,20 +73,13 @@ public class DocumentService {
         String storedName = UUID.randomUUID()
                 + (extension == null ? "" : "." + extension);
 
-        Path directory = Paths.get(uploadDirectory)
-                .toAbsolutePath()
-                .normalize();
-
-        Path target = directory.resolve(storedName).normalize();
-
-        if (!target.startsWith(directory)) {
-            throw new IllegalArgumentException("Invalid file path");
-        }
-
         try {
-            Files.createDirectories(directory);
-
-            file.transferTo(target);
+            // Upload the file bytes to the private Supabase bucket.
+            supabaseStorageService.upload(
+                    storedName,
+                    file.getBytes(),
+                    file.getContentType()
+            );
 
             Document document = new Document();
 
@@ -100,7 +87,10 @@ public class DocumentService {
             document.setDocumentName(originalName);
             document.setDocumentType(file.getContentType());
             document.setFileName(storedName);
-            document.setFilePath(target.toString());
+
+            // Store the Supabase object key, not a local filesystem path.
+            document.setFilePath(storedName);
+
             document.setFileSize(file.getSize());
             document.setDeleted(false);
 
@@ -117,7 +107,7 @@ public class DocumentService {
 
         } catch (IOException exception) {
             throw new IllegalStateException(
-                    "Unable to store document",
+                    "Unable to read uploaded document",
                     exception
             );
         }
@@ -227,7 +217,7 @@ public class DocumentService {
             );
         }
 
-        // Mark as deleted without deleting physical file
+        // Mark as deleted without deleting the Supabase object.
         document.setDeleted(true);
 
         documentRepository.save(document);
@@ -250,10 +240,8 @@ public class DocumentService {
             );
         }
 
-        // Restore document
         document.setDeleted(false);
 
         return documentRepository.save(document);
     }
 }
-

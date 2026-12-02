@@ -5,10 +5,11 @@ import com.zidio.hr.nexus.entity.Employee;
 import com.zidio.hr.nexus.repository.DocumentRepository;
 import com.zidio.hr.nexus.repository.EmployeeRepository;
 import com.zidio.hr.nexus.service.DocumentService;
+import com.zidio.hr.nexus.service.SupabaseStorageService;
 
 import lombok.RequiredArgsConstructor;
 
-import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -20,8 +21,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 
 @RestController
@@ -32,6 +31,7 @@ public class DocumentController {
     private final DocumentService documentService;
     private final DocumentRepository documentRepository;
     private final EmployeeRepository employeeRepository;
+    private final SupabaseStorageService supabaseStorageService;
 
     // Admin/HR upload document
     @PostMapping("/upload")
@@ -128,7 +128,7 @@ public class DocumentController {
         return ResponseEntity.ok(rejected);
     }
 
-    // Download active document
+    // Download active document from private Supabase Storage
     @GetMapping("/{id}/download")
     @PreAuthorize("hasAnyRole('ADMIN', 'HR_MANAGER', 'EMPLOYEE')")
     public ResponseEntity<Resource> downloadDocument(
@@ -156,26 +156,30 @@ public class DocumentController {
             }
         }
 
-        Path filePath = Path.of(document.getFilePath());
+        try {
+            byte[] fileBytes = supabaseStorageService.download(
+                    document.getFilePath()
+            );
 
-        if (!Files.exists(filePath) || !Files.isRegularFile(filePath)) {
+            Resource resource = new ByteArrayResource(fileBytes);
+
+            return ResponseEntity.ok()
+                    .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                    .contentLength(fileBytes.length)
+                    .header(
+                            HttpHeaders.CONTENT_DISPOSITION,
+                            "attachment; filename=\"" +
+                                    document.getDocumentName().replace("\"", "") +
+                                    "\""
+                    )
+                    .body(resource);
+
+        } catch (Exception exception) {
             throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Document file not found"
+                    HttpStatus.BAD_GATEWAY,
+                    "Unable to retrieve document from storage"
             );
         }
-
-        Resource resource = new FileSystemResource(filePath);
-
-        return ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_OCTET_STREAM)
-                .header(
-                        HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=\"" +
-                                document.getDocumentName().replace("\"", "") +
-                                "\""
-                )
-                .body(resource);
     }
 
     // Delete document (Soft delete)
@@ -286,4 +290,3 @@ public class DocumentController {
                 ));
     }
 }
-

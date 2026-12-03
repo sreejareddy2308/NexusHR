@@ -8,10 +8,13 @@ import com.zidio.hr.nexus.repository.UserRepository;
 import jakarta.transaction.Transactional;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
@@ -20,6 +23,7 @@ import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AccountActivationService {
 
     private final AccountActivationTokenRepository tokenRepository;
@@ -70,7 +74,52 @@ public class AccountActivationService {
 
         tokenRepository.save(activationToken);
 
-        sendActivationEmail(user.getEmail(), rawToken);
+        // Capture values before registering the after-commit callback.
+        final String recipientEmail = user.getEmail();
+        final String activationTokenValue = rawToken;
+
+        // Send activation email only after the database transaction commits.
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+
+            TransactionSynchronizationManager.registerSynchronization(
+                    new TransactionSynchronization() {
+
+                        @Override
+                        public void afterCommit() {
+
+                            try {
+
+                                sendActivationEmail(
+                                        recipientEmail,
+                                        activationTokenValue
+                                );
+
+                                log.info(
+                                        "Activation email accepted by mail service for {}",
+                                        recipientEmail
+                                );
+
+                            } catch (Exception e) {
+
+                                log.error(
+                                        "Activation email could not be sent to {}. " +
+                                                "The account and activation token remain saved.",
+                                        recipientEmail,
+                                        e
+                                );
+                            }
+                        }
+                    }
+            );
+
+        } else {
+
+            log.warn(
+                    "No active transaction synchronization for activation email to {}. " +
+                            "Email was not attempted.",
+                    recipientEmail
+            );
+        }
     }
 
     private void sendActivationEmail(String email, String token) {

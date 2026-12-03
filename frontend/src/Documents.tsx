@@ -17,6 +17,10 @@ interface EmployeeDocument {
   fileSize: number
   uploadedAt: string
   deleted?: boolean
+  verificationStatus?: 'PENDING' | 'VERIFIED' | 'REJECTED' | null
+  reviewedBy?: string | null
+  reviewedAt?: string | null
+  rejectionReason?: string | null
 }
 
 type DocumentFilter = 'ALL' | 'PDF' | 'WORD' | 'IMAGE' | 'OTHER'
@@ -89,6 +93,7 @@ export default function Documents() {
   const [downloadingId, setDownloadingId] = useState<number | null>(null)
   const [deletingId, setDeletingId] = useState<number | null>(null)
   const [restoringId, setRestoringId] = useState<number | null>(null)
+  const [reviewingId, setReviewingId] = useState<number | null>(null)
 
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -271,6 +276,90 @@ export default function Documents() {
       )
     } finally {
       setDownloadingId(null)
+    }
+  }
+
+  // Verify document (HR/Admin)
+  const verifyDocument = async (doc: EmployeeDocument) => {
+    const confirmed = window.confirm(
+      `Verify "${doc.documentName}" (Document ID: ${doc.id})?`
+    )
+
+    if (!confirmed) return
+
+    setReviewingId(doc.id)
+    setError('')
+    setMessage('')
+
+    try {
+      const response = await fetch(
+        `${API_URL}/documents/${doc.id}/verify`,
+        {
+          method: 'PATCH',
+          headers: getHeaders(),
+        }
+      )
+
+      if (!response.ok) {
+        const responseText = await response.text()
+        throw new Error(
+          responseText || `Verification failed: ${response.status}`
+        )
+      }
+
+      setMessage(`"${doc.documentName}" verified successfully.`)
+      await fetchAllDocuments(true)
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Unable to verify document.'
+      )
+    } finally {
+      setReviewingId(null)
+    }
+  }
+
+  // Reject document with a required reason (HR/Admin)
+  const rejectDocument = async (doc: EmployeeDocument) => {
+    const reason = window.prompt(
+      `Enter the reason for rejecting "${doc.documentName}":`
+    )
+
+    if (reason === null) return
+
+    if (!reason.trim()) {
+      setError('A rejection reason is required.')
+      return
+    }
+
+    setReviewingId(doc.id)
+    setError('')
+    setMessage('')
+
+    try {
+      const query = new URLSearchParams({ reason: reason.trim() })
+      const response = await fetch(
+        `${API_URL}/documents/${doc.id}/reject?${query.toString()}`,
+        {
+          method: 'PATCH',
+          headers: getHeaders(),
+        }
+      )
+
+      if (!response.ok) {
+        const responseText = await response.text()
+        throw new Error(
+          responseText || `Rejection failed: ${response.status}`
+        )
+      }
+
+      setMessage(`"${doc.documentName}" rejected successfully.`)
+      await fetchAllDocuments(true)
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Unable to reject document.'
+      )
+    } finally {
+      setReviewingId(null)
     }
   }
 
@@ -732,6 +821,9 @@ export default function Documents() {
                 <th>TYPE</th>
                 <th>FILE SIZE</th>
                 <th>UPLOADED AT</th>
+                <th>VERIFICATION STATUS</th>
+                <th>REVIEWED BY</th>
+                <th>REJECTION REASON</th>
                 <th>ACTIONS</th>
               </tr>
             </thead>
@@ -740,13 +832,13 @@ export default function Documents() {
 
               {loading && documents.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="document-empty-state">
+                  <td colSpan={10} className="document-empty-state">
                     Loading documents...
                   </td>
                 </tr>
               ) : filteredDocuments.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="document-empty-state">
+                  <td colSpan={10} className="document-empty-state">
                     <div className="document-empty-icon">📁</div>
                     <strong>No documents found</strong>
                     <p>
@@ -795,6 +887,46 @@ export default function Documents() {
                     <td>{formatDate(doc.uploadedAt)}</td>
 
                     <td>
+                      <span
+                        className={`document-status-badge document-status-${(
+                          doc.verificationStatus || 'PENDING'
+                        ).toLowerCase()}`}
+                        style={{
+                          display: 'inline-block',
+                          padding: '5px 9px',
+                          borderRadius: '14px',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          background:
+                            doc.verificationStatus === 'VERIFIED'
+                              ? '#dcfce7'
+                              : doc.verificationStatus === 'REJECTED'
+                                ? '#fee2e2'
+                                : '#fef3c7',
+                          color:
+                            doc.verificationStatus === 'VERIFIED'
+                              ? '#166534'
+                              : doc.verificationStatus === 'REJECTED'
+                                ? '#991b1b'
+                                : '#92400e',
+                        }}
+                      >
+                        {doc.verificationStatus || 'PENDING'}
+                      </span>
+                      {doc.reviewedAt && (
+                        <small style={{ display: 'block', marginTop: 4 }}>
+                          {formatDate(doc.reviewedAt)}
+                        </small>
+                      )}
+                    </td>
+
+                    <td>{doc.reviewedBy || '--'}</td>
+
+                    <td style={{ maxWidth: 220, whiteSpace: 'normal' }}>
+                      {doc.rejectionReason || '--'}
+                    </td>
+
+                    <td>
                       <div className="document-actions">
 
                         <button
@@ -804,13 +936,60 @@ export default function Documents() {
                           disabled={
                             downloadingId !== null ||
                             deletingId !== null ||
-                            restoringId !== null
+                            restoringId !== null ||
+                            reviewingId !== null
                           }
                         >
                           {downloadingId === doc.id
                             ? 'Downloading...'
                             : '↓ Download'}
                         </button>
+
+                        {(doc.verificationStatus || 'PENDING') !== 'VERIFIED' && (
+                          <button
+                            type="button"
+                            onClick={() => void verifyDocument(doc)}
+                            disabled={
+                              reviewingId !== null ||
+                              deletingId !== null ||
+                              downloadingId !== null ||
+                              restoringId !== null
+                            }
+                            style={{
+                              padding: '7px 10px',
+                              border: 'none',
+                              borderRadius: 6,
+                              background: '#16a34a',
+                              color: '#fff',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {reviewingId === doc.id ? 'Processing...' : '✓ Verify'}
+                          </button>
+                        )}
+
+                        {(doc.verificationStatus || 'PENDING') !== 'REJECTED' && (
+                          <button
+                            type="button"
+                            onClick={() => void rejectDocument(doc)}
+                            disabled={
+                              reviewingId !== null ||
+                              deletingId !== null ||
+                              downloadingId !== null ||
+                              restoringId !== null
+                            }
+                            style={{
+                              padding: '7px 10px',
+                              border: 'none',
+                              borderRadius: 6,
+                              background: '#ea580c',
+                              color: '#fff',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {reviewingId === doc.id ? 'Processing...' : '✕ Reject'}
+                          </button>
+                        )}
 
                         <button
                           type="button"
@@ -819,7 +998,8 @@ export default function Documents() {
                           disabled={
                             deletingId !== null ||
                             downloadingId !== null ||
-                            restoringId !== null
+                            restoringId !== null ||
+                            reviewingId !== null
                           }
                         >
                           {deletingId === doc.id
@@ -848,6 +1028,3 @@ export default function Documents() {
     </div>
   )
 }
-
-
-

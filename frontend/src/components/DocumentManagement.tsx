@@ -1,8 +1,9 @@
-
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 
 const API_URL = '/api/documents'
+
+type VerificationStatus = 'PENDING' | 'VERIFIED' | 'REJECTED'
 
 interface EmployeeDocument {
   id: number
@@ -11,6 +12,10 @@ interface EmployeeDocument {
   documentType: string
   fileSize: number
   uploadedAt: string
+  verificationStatus?: VerificationStatus | null
+  reviewedBy?: string | null
+  reviewedAt?: string | null
+  rejectionReason?: string | null
 }
 
 export default function DocumentManagement() {
@@ -20,7 +25,9 @@ export default function DocumentManagement() {
   const [uploading, setUploading] = useState(false)
   const [documents, setDocuments] = useState<EmployeeDocument[]>([])
   const [loading, setLoading] = useState(false)
+
   const [deletingId, setDeletingId] = useState<number | null>(null)
+  const [reviewingId, setReviewingId] = useState<number | null>(null)
 
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -28,7 +35,7 @@ export default function DocumentManagement() {
   const getToken = () =>
     sessionStorage.getItem('nexushr_token')
 
-  // Fetch all employee documents
+  // Fetch all active employee documents
   const fetchDocuments = useCallback(async () => {
     const token = getToken()
 
@@ -55,7 +62,6 @@ export default function DocumentManagement() {
       const data: EmployeeDocument[] = await response.json()
 
       setDocuments(data)
-
     } catch (err) {
       setError(
         err instanceof Error
@@ -142,7 +148,7 @@ export default function DocumentManagement() {
         )
       }
 
-      const result = await response.json()
+      const result: EmployeeDocument = await response.json()
 
       setMessage(
         `Document "${result.documentName}" uploaded successfully!`
@@ -159,9 +165,7 @@ export default function DocumentManagement() {
         input.value = ''
       }
 
-      // Refresh document list after upload
       await fetchDocuments()
-
     } catch (err) {
       setError(
         err instanceof Error
@@ -202,7 +206,6 @@ export default function DocumentManagement() {
       }
 
       const blob = await response.blob()
-
       const url = window.URL.createObjectURL(blob)
 
       const link = document.createElement('a')
@@ -221,7 +224,6 @@ export default function DocumentManagement() {
       link.remove()
 
       window.URL.revokeObjectURL(url)
-
     } catch (err) {
       setError(
         err instanceof Error
@@ -231,10 +233,139 @@ export default function DocumentManagement() {
     }
   }
 
-  // Delete employee document
+  // Verify employee document (HR/Admin)
+  const handleVerify = async (id: number) => {
+    const confirmed = window.confirm(
+      'Are you sure you want to verify this document?'
+    )
+
+    if (!confirmed) return
+
+    const token = getToken()
+
+    if (!token) {
+      setError('Session expired. Please log in again.')
+      return
+    }
+
+    setReviewingId(id)
+    setError('')
+    setMessage('')
+
+    try {
+      const response = await fetch(
+        `${API_URL}/${id}/verify`,
+        {
+          method: 'PATCH',
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      )
+
+      if (!response.ok) {
+        const responseText = await response.text()
+
+        throw new Error(
+          responseText || `Verification failed (${response.status}).`
+        )
+      }
+
+      const result: EmployeeDocument = await response.json()
+
+      setDocuments(previous =>
+        previous.map(doc =>
+          doc.id === id ? result : doc
+        )
+      )
+
+      setMessage(
+        `Document "${result.documentName}" verified successfully!`
+      )
+
+      await fetchDocuments()
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to verify document.'
+      )
+    } finally {
+      setReviewingId(null)
+    }
+  }
+
+  // Reject employee document with reason (HR/Admin)
+  const handleReject = async (id: number) => {
+    const reason = window.prompt(
+      'Enter the reason for rejecting this document:'
+    )
+
+    if (reason === null) return
+
+    if (!reason.trim()) {
+      setError('Rejection reason is required.')
+      return
+    }
+
+    const token = getToken()
+
+    if (!token) {
+      setError('Session expired. Please log in again.')
+      return
+    }
+
+    setReviewingId(id)
+    setError('')
+    setMessage('')
+
+    try {
+      const response = await fetch(
+        `${API_URL}/${id}/reject?reason=${encodeURIComponent(reason.trim())}`,
+        {
+          method: 'PATCH',
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      )
+
+      if (!response.ok) {
+        const responseText = await response.text()
+
+        throw new Error(
+          responseText || `Rejection failed (${response.status}).`
+        )
+      }
+
+      const result: EmployeeDocument = await response.json()
+
+      setDocuments(previous =>
+        previous.map(doc =>
+          doc.id === id ? result : doc
+        )
+      )
+
+      setMessage(
+        `Document "${result.documentName}" rejected successfully.`
+      )
+
+      await fetchDocuments()
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to reject document.'
+      )
+    } finally {
+      setReviewingId(null)
+    }
+  }
+
+  // Delete employee document (Soft delete)
   const handleDelete = async (id: number) => {
     const confirmed = window.confirm(
-      'Are you sure you want to delete this document? This action cannot be undone.'
+      'Are you sure you want to delete this document?'
     )
 
     if (!confirmed) return
@@ -266,13 +397,11 @@ export default function DocumentManagement() {
         )
       }
 
-      // Remove deleted document from the current UI
       setDocuments(previous =>
         previous.filter(doc => doc.id !== id)
       )
 
       setMessage('Document deleted successfully!')
-
     } catch (err) {
       setError(
         err instanceof Error
@@ -284,10 +413,36 @@ export default function DocumentManagement() {
     }
   }
 
+  // Verification status badge
+  const getStatusStyle = (status?: VerificationStatus | null) => {
+    switch (status || 'PENDING') {
+      case 'VERIFIED':
+        return {
+          background: '#dcfce7',
+          color: '#166534',
+          label: 'Verified',
+        }
+
+      case 'REJECTED':
+        return {
+          background: '#fee2e2',
+          color: '#991b1b',
+          label: 'Rejected',
+        }
+
+      default:
+        return {
+          background: '#fef3c7',
+          color: '#92400e',
+          label: 'Pending',
+        }
+    }
+  }
+
   return (
     <div
       style={{
-        maxWidth: '1100px',
+        maxWidth: '1200px',
         margin: '30px auto',
         padding: '25px',
         background: '#ffffff',
@@ -295,15 +450,13 @@ export default function DocumentManagement() {
         boxShadow: '0 4px 18px rgba(0,0,0,0.08)',
       }}
     >
-
       <h1>Document Management</h1>
 
       <p>
-        Upload and manage employee documents securely.
+        Upload, review and manage employee documents securely.
       </p>
 
       {/* Success Message */}
-
       {message && (
         <p
           style={{
@@ -319,7 +472,6 @@ export default function DocumentManagement() {
       )}
 
       {/* Error Message */}
-
       {error && (
         <p
           style={{
@@ -335,13 +487,10 @@ export default function DocumentManagement() {
       )}
 
       {/* Upload Section */}
-
       <h2>Upload Employee Document</h2>
 
       <form onSubmit={handleUpload}>
-
         <div style={{ marginBottom: '20px' }}>
-
           <label htmlFor="employee-id">
             Employee ID
           </label>
@@ -364,11 +513,9 @@ export default function DocumentManagement() {
               borderRadius: '6px',
             }}
           />
-
         </div>
 
         <div style={{ marginBottom: '20px' }}>
-
           <label htmlFor="document-file">
             Select Document
           </label>
@@ -392,7 +539,6 @@ export default function DocumentManagement() {
             PDF, DOC, DOCX, JPG, PNG.
             Maximum size: 5 MB.
           </small>
-
         </div>
 
         {file && (
@@ -417,10 +563,7 @@ export default function DocumentManagement() {
         >
           {uploading ? 'Uploading...' : 'Upload Document'}
         </button>
-
       </form>
-
-      {/* Main Divider */}
 
       <hr
         style={{
@@ -431,7 +574,6 @@ export default function DocumentManagement() {
       />
 
       {/* Uploaded Documents Section */}
-
       <div
         style={{
           display: 'flex',
@@ -441,7 +583,6 @@ export default function DocumentManagement() {
           gap: '10px',
         }}
       >
-
         <h2>Uploaded Employee Documents</h2>
 
         <button
@@ -459,198 +600,244 @@ export default function DocumentManagement() {
         >
           {loading ? 'Refreshing...' : 'Refresh'}
         </button>
-
       </div>
 
-      {/* Loading */}
-
       {loading ? (
-
         <p>Loading documents...</p>
-
       ) : documents.length === 0 ? (
-
         <p style={{ color: '#64748b' }}>
           No employee documents found.
         </p>
-
       ) : (
-
         <div
           style={{
             overflowX: 'auto',
             marginTop: '15px',
           }}
         >
-
           <table
             style={{
               width: '100%',
               borderCollapse: 'collapse',
-              minWidth: '850px',
+              minWidth: '1150px',
             }}
           >
-
             <thead>
-
               <tr
                 style={{
                   background: '#f1f5f9',
                   borderBottom: '2px solid #cbd5e1',
                 }}
               >
-
                 {[
                   'ID',
                   'Employee ID',
                   'Document Name',
                   'Type',
                   'Uploaded At',
-                  'Action',
+                  'Verification Status',
+                  'Reviewed By',
+                  'Rejection Reason',
+                  'Actions',
                 ].map(header => (
-
                   <th
                     key={header}
                     style={{
                       padding: '14px 12px',
                       textAlign: 'left',
                       color: '#334155',
-                      fontSize: '14px',
+                      fontSize: '13px',
                       fontWeight: '600',
                       whiteSpace: 'nowrap',
                     }}
                   >
                     {header}
                   </th>
-
                 ))}
-
               </tr>
-
             </thead>
 
             <tbody>
+              {documents.map(doc => {
+                const status = doc.verificationStatus || 'PENDING'
+                const statusStyle = getStatusStyle(status)
+                const isReviewing = reviewingId === doc.id
 
-              {documents.map(doc => (
+                return (
+                  <tr
+                    key={doc.id}
+                    style={{
+                      borderBottom: '1px solid #e2e8f0',
+                    }}
+                  >
+                    <td style={{ padding: '14px 12px' }}>
+                      {doc.id}
+                    </td>
 
-                <tr
-                  key={doc.id}
-                  style={{
-                    borderBottom: '1px solid #e2e8f0',
-                  }}
-                >
+                    <td style={{ padding: '14px 12px' }}>
+                      {doc.employeeId}
+                    </td>
 
-                  <td style={{
-                    padding: '14px 12px',
-                    borderBottom: '1px solid #e2e8f0',
-                  }}>
-                    {doc.id}
-                  </td>
-
-                  <td style={{
-                    padding: '14px 12px',
-                    borderBottom: '1px solid #e2e8f0',
-                  }}>
-                    {doc.employeeId}
-                  </td>
-
-                  <td style={{
-                    padding: '14px 12px',
-                    borderBottom: '1px solid #e2e8f0',
-                    fontWeight: '500',
-                  }}>
-                    {doc.documentName}
-                  </td>
-
-                  <td style={{
-                    padding: '14px 12px',
-                    borderBottom: '1px solid #e2e8f0',
-                  }}>
-                    {doc.documentType}
-                  </td>
-
-                  <td style={{
-                    padding: '14px 12px',
-                    borderBottom: '1px solid #e2e8f0',
-                    whiteSpace: 'nowrap',
-                  }}>
-                    {doc.uploadedAt
-                      ? new Date(doc.uploadedAt).toLocaleString()
-                      : '-'}
-                  </td>
-
-                  {/* Download and Delete Actions */}
-
-                  <td style={{
-                    padding: '14px 12px',
-                    borderBottom: '1px solid #e2e8f0',
-                  }}>
-
-                    <div
+                    <td
                       style={{
-                        display: 'flex',
-                        gap: '8px',
-                        alignItems: 'center',
+                        padding: '14px 12px',
+                        fontWeight: '500',
                       }}
                     >
+                      {doc.documentName}
+                    </td>
 
-                      <button
-                        type="button"
-                        onClick={() => handleDownload(doc.id)}
+                    <td style={{ padding: '14px 12px' }}>
+                      {doc.documentType}
+                    </td>
+
+                    <td
+                      style={{
+                        padding: '14px 12px',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {doc.uploadedAt
+                        ? new Date(doc.uploadedAt).toLocaleString()
+                        : '-'}
+                    </td>
+
+                    {/* Verification Status */}
+                    <td style={{ padding: '14px 12px' }}>
+                      <span
                         style={{
-                          padding: '9px 16px',
-                          background: '#2563eb',
-                          color: '#ffffff',
-                          border: 'none',
-                          borderRadius: '6px',
-                          cursor: 'pointer',
-                          fontWeight: '500',
+                          display: 'inline-block',
+                          padding: '6px 10px',
+                          borderRadius: '20px',
+                          fontSize: '12px',
+                          fontWeight: '600',
+                          background: statusStyle.background,
+                          color: statusStyle.color,
                         }}
                       >
-                        Download
-                      </button>
+                        {statusStyle.label}
+                      </span>
 
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(doc.id)}
-                        disabled={deletingId === doc.id}
+                      {doc.reviewedAt && (
+                        <div
+                          style={{
+                            marginTop: '5px',
+                            fontSize: '11px',
+                            color: '#64748b',
+                          }}
+                        >
+                          {new Date(doc.reviewedAt).toLocaleString()}
+                        </div>
+                      )}
+                    </td>
+
+                    <td style={{ padding: '14px 12px' }}>
+                      {doc.reviewedBy || '-'}
+                    </td>
+
+                    <td
+                      style={{
+                        padding: '14px 12px',
+                        maxWidth: '180px',
+                        color: status === 'REJECTED' ? '#b91c1c' : '#64748b',
+                      }}
+                    >
+                      {doc.rejectionReason || '-'}
+                    </td>
+
+                    {/* Actions */}
+                    <td style={{ padding: '14px 12px' }}>
+                      <div
                         style={{
-                          padding: '9px 16px',
-                          background:
-                            deletingId === doc.id
-                              ? '#fca5a5'
-                              : '#dc2626',
-                          color: '#ffffff',
-                          border: 'none',
-                          borderRadius: '6px',
-                          cursor:
-                            deletingId === doc.id
-                              ? 'not-allowed'
-                              : 'pointer',
-                          fontWeight: '500',
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          gap: '8px',
+                          alignItems: 'center',
                         }}
                       >
-                        {deletingId === doc.id
-                          ? 'Deleting...'
-                          : 'Delete'}
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDownload(doc.id)}
+                          style={{
+                            padding: '9px 14px',
+                            background: '#2563eb',
+                            color: '#ffffff',
+                            border: 'none',
+                            borderRadius: '6px',
+                            cursor: 'pointer',
+                            fontWeight: '500',
+                          }}
+                        >
+                          Download
+                        </button>
 
-                    </div>
+                        {status !== 'VERIFIED' && (
+                          <button
+                            type="button"
+                            onClick={() => handleVerify(doc.id)}
+                            disabled={isReviewing}
+                            style={{
+                              padding: '9px 14px',
+                              background: isReviewing ? '#86efac' : '#16a34a',
+                              color: '#ffffff',
+                              border: 'none',
+                              borderRadius: '6px',
+                              cursor: isReviewing ? 'not-allowed' : 'pointer',
+                              fontWeight: '500',
+                            }}
+                          >
+                            {isReviewing ? 'Processing...' : 'Verify'}
+                          </button>
+                        )}
 
-                  </td>
+                        {status !== 'REJECTED' && (
+                          <button
+                            type="button"
+                            onClick={() => handleReject(doc.id)}
+                            disabled={isReviewing}
+                            style={{
+                              padding: '9px 14px',
+                              background: isReviewing ? '#fca5a5' : '#ea580c',
+                              color: '#ffffff',
+                              border: 'none',
+                              borderRadius: '6px',
+                              cursor: isReviewing ? 'not-allowed' : 'pointer',
+                              fontWeight: '500',
+                            }}
+                          >
+                            Reject
+                          </button>
+                        )}
 
-                </tr>
-
-              ))}
-
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(doc.id)}
+                          disabled={deletingId === doc.id || isReviewing}
+                          style={{
+                            padding: '9px 14px',
+                            background:
+                              deletingId === doc.id ? '#fca5a5' : '#dc2626',
+                            color: '#ffffff',
+                            border: 'none',
+                            borderRadius: '6px',
+                            cursor:
+                              deletingId === doc.id || isReviewing
+                                ? 'not-allowed'
+                                : 'pointer',
+                            fontWeight: '500',
+                          }}
+                        >
+                          {deletingId === doc.id ? 'Deleting...' : 'Delete'}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
-
           </table>
-
         </div>
-
       )}
-
     </div>
   )
 }

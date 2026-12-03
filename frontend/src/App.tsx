@@ -29,9 +29,11 @@ import EmployeeLeaves from './EmployeeLeaves'
 import EmployeePayslips from './EmployeePayslips'
 import EmployeeDocuments from './EmployeeDocuments'
 
+
 import HRLeaveApprovals from './HRLeaveApprovals'
 import HRPayroll from './HRPayroll'
 import HRAttendance from './HRAttendance'
+import HRMyAttendance from './HRMyAttendance'
 
 import PerformanceReviews from './PerformanceReviews'
 import Notifications from './Notifications'
@@ -254,6 +256,7 @@ export default function App() {
        }
      />
 
+
         {/* Employee Management */}
 
         <Route
@@ -284,6 +287,20 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+
+        {/* HR Personal Attendance */}
+
+        <Route
+          path="/hr/my-attendance"
+          element={
+            <ProtectedRoute allowedRoles={['HR_MANAGER']}>
+              <DashboardLayout title="My Attendance">
+                <HRMyAttendance />
+              </DashboardLayout>
+            </ProtectedRoute>
+          }
+        />
+
 
         {/* HR Leaves */}
 

@@ -84,20 +84,41 @@ export default function DashboardLayout({
               label: 'Employee Onboarding',
               path: '/hr/onboarding',
             },
-            { label: 'Attendance', path: '/hr/attendance' },
-            { label: 'Leave Management', path: '/hr/leaves' },
+            {
+              label: 'Employee Attendance',
+              path: '/hr/attendance',
+            },
+            {
+              label: 'My Attendance',
+              path: '/hr/my-attendance',
+            },
+            {
+              label: 'Leave Management',
+              path: '/hr/leaves',
+            },
             { label: 'Payroll', path: '/hr/payroll' },
             {
               label: 'Performance Management',
               path: '/hr/performance',
             },
+
             {
-              label: 'Performance Reviews',
-              path: '/hr/performance-reviews',
+                label: 'Performance Reviews',
+                 path: '/hr/performance-reviews',
             },
-            { label: 'AI Insights', path: '/admin/ai-insights' },
-            { label: 'Documents', path: '/hr/documents' },
-            { label: 'Notifications', path: '/notifications' },
+
+            {
+              label: 'AI Insights',
+              path: '/admin/ai-insights',
+            },
+            {
+              label: 'Documents',
+              path: '/hr/documents',
+            },
+            {
+              label: 'Notifications',
+              path: '/notifications',
+            },
           ]
         : [
             { label: 'Dashboard', path: '/employee' },
@@ -106,6 +127,7 @@ export default function DashboardLayout({
             { label: 'My Leaves', path: '/employee/leaves' },
             { label: 'My Payslips', path: '/employee/payslips' },
             { label: 'Documents', path: '/employee/documents' },
+
             { label: 'Notifications', path: '/notifications' },
           ]
 

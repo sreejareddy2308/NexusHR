@@ -1,4 +1,172 @@
 NexusHR – AI-Enabled Enterprise HR & Workforce Intelligence Platform
+<p align="center"> <strong>A Java Full-Stack Human Resource Management System</strong> </p>
+
+
+
+
+
+
+1. Project Overview
+NexusHR is an AI-enabled Human Resource Management and Workforce Intelligence Platform designed to simplify employee administration, attendance tracking, leave management, payroll operations, document workflows and workforce insights.
+
+The platform provides separate experiences for HR Managers and Employees through role-based authentication and access control.
+
+2. Live Application
+Resource	Link
+Frontend	https://nexushr-frontend-bxpj.onrender.com
+Backend	https://nexushr-gw1x.onrender.com
+GitHub	https://github.com/sreejareddy2308/NexusHR
+3. Technology Stack
+Backend
+Java 21
+
+Spring Boot
+
+Spring Security
+
+JWT Authentication
+
+Spring Data JPA
+
+Maven
+
+Frontend
+React
+
+TypeScript
+
+Vite
+
+Axios
+
+HTML5 and CSS3
+
+Database and Storage
+PostgreSQL
+
+Neon PostgreSQL
+
+Supabase Storage
+
+Deployment
+Render
+
+GitHub
+
+4. Main Features
+Employee Management
+Add and update employee records.
+
+Search and filter employees.
+
+Activate and deactivate employees.
+
+View employee profiles.
+
+Attendance and Leave
+Employee check-in and check-out.
+
+Attendance history.
+
+Leave request management.
+
+Leave history.
+
+Payroll
+HR payroll management.
+
+Employee salary information.
+
+Payslip access and PDF download.
+
+Document Management
+Employee document upload.
+
+Document download.
+
+HR verification and approval.
+
+Document rejection.
+
+Soft deletion and restoration.
+
+Employee Onboarding
+Submit required documents.
+
+Verify documents.
+
+Sign policies.
+
+Allocate equipment.
+
+Complete orientation.
+
+5. Security
+JWT-based authentication.
+
+BCrypt password hashing.
+
+Spring Security authorization.
+
+Role-based access control.
+
+Protected frontend routes.
+
+Separate HR Manager and Employee permissions.
+
+6. Project Deployment
+The frontend and backend are deployed on Render.
+
+PostgreSQL database: Neon.
+
+Employee document storage: Supabase Storage.
+
+7. Production Verification
+The following workflows have been confirmed in the deployed application:
+
+HR Manager and Employee login.
+
+Separate role dashboards.
+
+Employee management.
+
+Document upload, download and approval workflows.
+
+Attendance check-in and history.
+
+Leave request and history.
+
+Payroll page and payslip download.
+
+HR-only page restrictions.
+
+Logout and protected-route checks.
+
+Further verification: Reports and Export, external email delivery, advanced AI accuracy, complete performance workflows and comprehensive load/security testing.
+
+8. Future Enhancements
+Recruitment and Applicant Tracking.
+
+Employee Offboarding.
+
+Learning and Development.
+
+Advanced Workforce Analytics.
+
+Asset Management.
+
+Enhanced Employee Self-Service.
+
+9. Conclusion
+NexusHR demonstrates a full-stack HR management application built using Java, Spring Boot, React, TypeScript and PostgreSQL.
+
+The application combines employee administration, attendance, leave, payroll, document workflows, onboarding and workforce insights in a role-based cloud-deployed platform.
+
+Repository: https://github.com/sreejareddy2308/NexusHR
+
+
+
+NexusHR – AI-Enabled Enterprise HR & Workforce Intelligence Platform
 A Java Full-Stack Human Resource Management System
 
 

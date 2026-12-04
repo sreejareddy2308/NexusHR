@@ -23,7 +23,7 @@ public class EmailService {
 
     private final RestClient restClient = RestClient.create();
 
-    @Value("${spring.mail.username:}")
+    @Value("${app.mail.from:}")
     private String senderEmail;
 
     @Value("${app.mail.provider:smtp}")
@@ -32,9 +32,14 @@ public class EmailService {
     @Value("${resend.api-key:}")
     private String resendApiKey;
 
-    // Supports both RESEND_FROM and RESEND_FROM_EMAIL
     @Value("${resend.from:${resend.from-email:}}")
     private String resendFrom;
+
+    @Value("${brevo.api-key:}")
+    private String brevoApiKey;
+
+    @Value("${brevo.from:${app.mail.from:}}")
+    private String brevoFrom;
 
     public void sendEmail(
             String recipient,
@@ -58,12 +63,18 @@ public class EmailService {
 
         String normalizedRecipient = recipient.trim();
 
-        if ("resend".equalsIgnoreCase(mailProvider)) {
+        if ("brevo".equalsIgnoreCase(mailProvider)) {
+            sendUsingBrevo(
+                    normalizedRecipient, subject, content);
+
+        } else if ("resend".equalsIgnoreCase(mailProvider)) {
             sendUsingResend(
                     normalizedRecipient, subject, content);
+
         } else if ("smtp".equalsIgnoreCase(mailProvider)) {
             sendUsingSmtp(
                     normalizedRecipient, subject, content);
+
         } else {
             throw new IllegalStateException(
                     "Unsupported email provider: " + mailProvider);
@@ -90,6 +101,81 @@ public class EmailService {
         mailSender.send(message);
 
         log.info("SMTP accepted email request");
+    }
+
+    private void sendUsingBrevo(
+            String recipient,
+            String subject,
+            String content) {
+
+        if (brevoApiKey == null || brevoApiKey.isBlank()) {
+            throw new IllegalStateException(
+                    "BREVO_API_KEY is not configured");
+        }
+
+        if (brevoFrom == null || brevoFrom.isBlank()) {
+            throw new IllegalStateException(
+                    "BREVO_FROM or APP_MAIL_FROM is not configured");
+        }
+
+        try {
+
+            Map<String, Object> sender = Map.of(
+                    "email", brevoFrom.trim(),
+                    "name", "NexusHR"
+            );
+
+            Map<String, Object> recipientDetails = Map.of(
+                    "email", recipient
+            );
+
+            Map<String, Object> requestBody = Map.of(
+                    "sender", sender,
+                    "to", List.of(recipientDetails),
+                    "subject", subject,
+                    "textContent", content
+            );
+
+            Map<?, ?> response = restClient.post()
+                    .uri("https://api.brevo.com/v3/smtp/email")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .header("api-key", brevoApiKey)
+                    .body(requestBody)
+                    .retrieve()
+                    .body(Map.class);
+
+            log.info(
+                    "Brevo accepted email request. Message ID: {}",
+                    response != null
+                            ? response.get("messageId")
+                            : "unknown"
+            );
+
+        } catch (RestClientResponseException ex) {
+
+            log.error(
+                    "Brevo rejected email. HTTP status: {}, response: {}",
+                    ex.getStatusCode(),
+                    ex.getResponseBodyAsString()
+            );
+
+            throw new IllegalStateException(
+                    "Email delivery request failed through Brevo",
+                    ex
+            );
+
+        } catch (Exception ex) {
+
+            log.error(
+                    "Unable to send email through Brevo",
+                    ex
+            );
+
+            throw new IllegalStateException(
+                    "Unable to connect to Brevo email service",
+                    ex
+            );
+        }
     }
 
     private void sendUsingResend(
@@ -128,7 +214,9 @@ public class EmailService {
 
             log.info(
                     "Resend accepted email request. Response ID: {}",
-                    response != null ? response.get("id") : "unknown"
+                    response != null
+                            ? response.get("id")
+                            : "unknown"
             );
 
         } catch (RestClientResponseException ex) {

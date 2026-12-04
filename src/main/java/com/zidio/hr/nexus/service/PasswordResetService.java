@@ -7,8 +7,6 @@ import com.zidio.hr.nexus.repository.UserRepository;
 import com.zidio.hr.nexus.repository.PasswordResetTokenRepository;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,7 +23,7 @@ public class PasswordResetService {
     private final UserRepository userRepository;
     private final PasswordResetTokenRepository tokenRepository;
     private final PasswordEncoder passwordEncoder;
-    private final JavaMailSender mailSender;
+    private final EmailService emailService;
 
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -36,12 +34,12 @@ public class PasswordResetService {
             UserRepository userRepository,
             PasswordResetTokenRepository tokenRepository,
             PasswordEncoder passwordEncoder,
-            JavaMailSender mailSender) {
+            EmailService emailService) {
 
         this.userRepository = userRepository;
         this.tokenRepository = tokenRepository;
         this.passwordEncoder = passwordEncoder;
-        this.mailSender = mailSender;
+        this.emailService = emailService;
     }
 
     // Generate or replace the user's password reset token
@@ -88,7 +86,7 @@ public class PasswordResetService {
         generateResetToken(user);
     }
 
-    // Send password reset email
+    // Send password reset email using the configured email provider
     private void sendResetEmail(String email, String token) {
 
         String baseUrl = frontendUrl.replaceAll("/+$", "");
@@ -96,12 +94,7 @@ public class PasswordResetService {
         String resetLink = baseUrl
                 + "/reset-password?token=" + token;
 
-        SimpleMailMessage message = new SimpleMailMessage();
-
-        message.setTo(email);
-        message.setSubject("NexusHR - Password Reset Request");
-
-        message.setText(
+        String message =
                 "Hello,\n\n"
                         + "We received a request to reset your NexusHR password.\n\n"
                         + "Click the link below to reset your password:\n\n"
@@ -110,10 +103,13 @@ public class PasswordResetService {
                         + "If you did not request this password reset, "
                         + "please ignore this email.\n\n"
                         + "Regards,\n"
-                        + "NexusHR Security Team"
-        );
+                        + "NexusHR Security Team";
 
-        mailSender.send(message);
+        emailService.sendEmail(
+                email,
+                "NexusHR - Password Reset Request",
+                message
+        );
     }
 
     // Reset password

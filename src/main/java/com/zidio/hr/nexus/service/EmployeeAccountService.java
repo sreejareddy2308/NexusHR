@@ -34,10 +34,26 @@ public class EmployeeAccountService {
 
         String email = employeeEmail.trim().toLowerCase(Locale.ROOT);
 
-        if (userRepository.existsByEmailIgnoreCase(email)) {
-            throw new IllegalArgumentException(
-                    "An account already exists with this email"
-            );
+        // Reuse an existing EMPLOYEE account instead of creating a duplicate.
+        var existingUser = userRepository.findByEmailIgnoreCase(email);
+
+        if (existingUser.isPresent()) {
+
+            User user = existingUser.get();
+
+            boolean hasEmployeeRole = user.getRoles() != null
+                    && user.getRoles().stream()
+                    .anyMatch(role -> role.getName() == UserRole.EMPLOYEE);
+
+            if (!hasEmployeeRole) {
+                throw new IllegalArgumentException(
+                        "This email already belongs to a non-employee account"
+                );
+            }
+
+            // Preserve the existing password, role, activation status
+            // and welcome-email status.
+            return;
         }
 
         Role employeeRole = roleRepository.findByName(UserRole.EMPLOYEE)
